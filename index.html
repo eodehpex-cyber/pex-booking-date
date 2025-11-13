@@ -1,0 +1,78 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>PEX Booking Date</title>
+  <style>
+    body {
+      margin: 0;
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      font-size: 16px;
+      padding: 6px 0;
+      text-align: left;
+    }
+    #msg {
+      padding: 4px 0;
+    }
+  </style>
+</head>
+<body>
+  <div id="msg">Loading next available booking date…</div>
+
+  <!-- SheetJS library to read Excel -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+
+  <script>
+  (async function () {
+
+    // 🔗 Your Excel file on SharePoint (forced download)
+    // If it changes, just replace this link.
+    const excelUrl = "https://peoplesexpress-my.sharepoint.com/:x:/g/personal/eniso_peoplesexpressmi_com/EVKJEdWy-jlHrPNDv-997F4BMXj7MQCNXMAIlnF-JEZfkg?download=1";
+
+    const prefixText = "You can currently book trips for ";
+    const suffixText = " and later.";
+
+    const el = document.getElementById("msg");
+    function setMessage(t) { el.textContent = t; }
+
+    try {
+      const response = await fetch(excelUrl);
+      if (!response.ok) throw new Error("Download failed: " + response.status);
+      const buffer = await response.arrayBuffer();
+
+      const workbook = XLSX.read(buffer, { type: "array" });
+      const sheetName = workbook.SheetNames[0];      // first sheet
+      const sheet = workbook.Sheets[sheetName];
+
+      const cell = sheet["A1"];                      // read A1
+      if (!cell || !cell.v) {
+        setMessage("Please call dispatch for updated booking dates.");
+        return;
+      }
+
+      let value = cell.v;
+      let formatted;
+
+      // If Excel stored it as a number (serial date)
+      if (typeof value === "number") {
+        const d = XLSX.SSF.parse_date_code(value);
+        formatted =
+          String(d.m).padStart(2, "0") + "/" +
+          String(d.d).padStart(2, "0") + "/" +
+          d.y;
+      } else {
+        // If it’s already a string like 11/20/2025
+        formatted = value;
+      }
+
+      setMessage(prefixText + formatted + suffixText);
+
+    } catch (err) {
+      console.error(err);
+      setMessage("Please call dispatch for updated booking dates.");
+    }
+
+  })();
+  </script>
+</body>
+</html>
